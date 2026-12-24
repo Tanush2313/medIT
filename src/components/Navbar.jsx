@@ -3,14 +3,11 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   MapPin,
   Search,
-  ShoppingCart,
+  ShoppingBag,
   User,
   ChevronDown,
   Menu,
   X,
-  Shield,
-  Truck,
-  PackageSearch,
 } from 'lucide-react';
 import { MedITLogo } from '../assets/ProductIllustrations';
 import { useCart } from '../context/CartContext';
@@ -37,106 +34,82 @@ export function Navbar() {
   };
 
   const navLinkCls = (path) =>
-    `text-sm font-semibold transition-colors ${
-      location.pathname === path ? 'text-[#087C50]' : 'text-[#183D30] hover:text-[#087C50]'
+    `text-[13px] font-medium transition-colors ${
+      location.pathname === path
+        ? 'text-[#087C50] font-semibold'
+        : 'text-[#5B6E66] hover:text-[#12211B]'
     }`;
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-emerald-100 shadow-2xs">
-        {/* Top Compliance & Portal Strip */}
-        <div className="bg-[#183D30] text-emerald-50 text-xs">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-8 flex items-center justify-between gap-4">
-            <p className="truncate">
-              Licensed partner pharmacy network • Prescription verification enforced • Demo MVP
-            </p>
-            <div className="hidden md:flex items-center gap-4 shrink-0">
-              <Link to="/track-order" className="hover:text-white inline-flex items-center gap-1 transition-colors">
-                <PackageSearch className="w-3.5 h-3.5" /> Track Order
-              </Link>
-              <Link to="/admin" className="hover:text-white inline-flex items-center gap-1 transition-colors">
-                <Shield className="w-3.5 h-3.5" /> Admin Console
-              </Link>
-              <Link to="/delivery" className="hover:text-white inline-flex items-center gap-1 transition-colors">
-                <Truck className="w-3.5 h-3.5" /> Delivery Partner
-              </Link>
-            </div>
-          </div>
-        </div>
-
-        {/* Main Nav Row */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-          <div className="flex items-center justify-between gap-3 lg:gap-6">
+      <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-black/[0.06]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="h-16 flex items-center justify-between gap-4">
+            {/* Left: Brand & Minimal Location */}
             <div className="flex items-center gap-4 shrink-0">
               <Link to="/" aria-label="MedIT Home">
                 <MedITLogo />
               </Link>
 
-              {/* Location Selector */}
               <button
                 onClick={() => setIsLocationOpen(true)}
-                className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl bg-[#F0F8F3] hover:bg-[#E6F4EE] border border-emerald-100 text-left transition-colors cursor-pointer"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F5F8F6] hover:bg-[#ECF3EF] text-xs font-medium text-[#12211B] transition-colors cursor-pointer"
               >
-                <MapPin className="w-4 h-4 text-[#087C50] shrink-0" />
-                <div className="leading-tight">
-                  <div className="text-[11px] font-medium text-[#4B6B5F]">
-                    Deliver to • <span className="text-[#087C50] font-semibold">{selectedLocation.etaEstimate}</span>
-                  </div>
-                  <div className="text-xs font-bold text-[#183D30] flex items-center gap-1">
-                    {selectedLocation.area}, {selectedLocation.pincode}
-                    <ChevronDown className="w-3.5 h-3.5 text-[#4B6B5F]" />
-                  </div>
-                </div>
+                <MapPin className="w-3.5 h-3.5 text-[#087C50]" />
+                <span className="max-w-[140px] truncate">{selectedLocation.area}</span>
+                <ChevronDown className="w-3.5 h-3.5 text-[#5B6E66]" />
               </button>
             </div>
 
-            {/* Search Bar */}
-            <form onSubmit={handleSearchSubmit} className="hidden md:flex flex-1 max-w-xl relative">
-              <Search className="w-4 h-4 text-[#4B6B5F] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search medicines, oximeters, first-aid, vitamins..."
-                className="w-full pl-10 pr-24 py-2.5 rounded-xl bg-[#F0F8F3] border border-emerald-100 text-sm text-[#183D30] placeholder:text-[#4B6B5F]/75 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#087C50]/20 focus:border-[#087C50] transition-all"
-              />
-              <button
-                type="submit"
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 px-3.5 py-1.5 rounded-lg bg-[#087C50] text-white text-xs font-semibold hover:bg-[#066340] transition-colors cursor-pointer"
-              >
-                Search
-              </button>
-            </form>
-
-            {/* Right Actions */}
-            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-              <nav className="hidden xl:flex items-center gap-5 mr-2">
+            {/* Center: Quiet Links & Pill Search */}
+            <div className="hidden lg:flex items-center gap-7 flex-1 justify-center">
+              <nav className="flex items-center gap-6 shrink-0">
                 <Link to="/products" className={navLinkCls('/products')}>
                   Catalog
                 </Link>
                 <Link to="/track-order" className={navLinkCls('/track-order')}>
-                  Orders
+                  Track
+                </Link>
+                <Link to="/admin" className={navLinkCls('/admin')}>
+                  Admin
+                </Link>
+                <Link to="/delivery" className={navLinkCls('/delivery')}>
+                  Delivery
                 </Link>
               </nav>
 
+              <form onSubmit={handleSearchSubmit} className="relative w-64 xl:w-72">
+                <Search className="w-3.5 h-3.5 text-[#5B6E66] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Search medicines..."
+                  className="w-full pl-9 pr-4 py-1.5 rounded-full bg-[#F5F8F6] border border-transparent text-xs text-[#12211B] placeholder:text-[#5B6E66]/80 focus:outline-none focus:bg-white focus:border-black/10 transition-all"
+                />
+              </form>
+            </div>
+
+            {/* Right: Account & Cart */}
+            <div className="flex items-center gap-2 shrink-0">
               <Link
                 to={isAuthenticated ? '/account' : '/login'}
-                className="hidden sm:inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-emerald-200 bg-white hover:bg-[#F0F8F3] text-xs font-bold text-[#183D30] transition-colors"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium text-[#12211B] hover:bg-[#F5F8F6] transition-colors"
               >
-                <User className="w-4 h-4 text-[#087C50]" />
-                <span className="max-w-[100px] truncate">
+                <User className="w-3.5 h-3.5 text-[#5B6E66]" />
+                <span className="max-w-[90px] truncate">
                   {isAuthenticated ? user.name.split(' ')[0] : 'Sign In'}
                 </span>
               </Link>
 
               <Link
                 to="/cart"
-                className="relative inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#087C50] hover:bg-[#066340] text-white text-xs font-bold shadow-xs transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#12211B] hover:bg-[#087C50] text-white text-xs font-semibold transition-colors"
               >
-                <ShoppingCart className="w-4 h-4" />
-                <span>Cart</span>
+                <ShoppingBag className="w-3.5 h-3.5" />
+                <span>Bag</span>
                 {itemCount > 0 && (
-                  <span className="px-1.5 py-0.5 min-w-[20px] text-center rounded-full bg-white text-[#087C50] text-[11px] font-extrabold leading-none">
+                  <span className="px-1.5 py-0.5 min-w-[18px] text-center rounded-full bg-white text-[#12211B] text-[10px] font-bold leading-none">
                     {itemCount}
                   </span>
                 )}
@@ -144,7 +117,7 @@ export function Navbar() {
 
               <button
                 onClick={() => setMobileMenuOpen((v) => !v)}
-                className="xl:hidden p-2.5 rounded-xl border border-emerald-100 text-[#183D30] hover:bg-[#F0F8F3] cursor-pointer"
+                className="lg:hidden p-2 rounded-full text-[#12211B] hover:bg-[#F5F8F6] cursor-pointer"
                 aria-label="Toggle menu"
               >
                 {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -152,75 +125,66 @@ export function Navbar() {
             </div>
           </div>
 
-          {/* Mobile Search & Location */}
-          <div className="mt-3 flex flex-col gap-2 md:hidden">
-            <form onSubmit={handleSearchSubmit} className="relative">
-              <Search className="w-4 h-4 text-[#4B6B5F] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          {/* Mobile Search */}
+          <div className="pb-3 flex items-center gap-2 lg:hidden">
+            <form onSubmit={handleSearchSubmit} className="relative flex-1">
+              <Search className="w-3.5 h-3.5 text-[#5B6E66] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search medicines & healthcare essentials..."
-                className="w-full pl-10 pr-20 py-2.5 rounded-xl bg-[#F0F8F3] border border-emerald-100 text-sm text-[#183D30] focus:outline-none focus:border-[#087C50]"
+                placeholder="Search medicines & care..."
+                className="w-full pl-9 pr-4 py-2 rounded-full bg-[#F5F8F6] text-xs text-[#12211B] focus:outline-none"
               />
-              <button
-                type="submit"
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-lg bg-[#087C50] text-white text-xs font-semibold"
-              >
-                Go
-              </button>
             </form>
             <button
               onClick={() => setIsLocationOpen(true)}
-              className="sm:hidden flex items-center justify-between px-3 py-2 rounded-xl bg-[#F0F8F3] border border-emerald-100 text-xs"
+              className="sm:hidden inline-flex items-center gap-1 px-3 py-2 rounded-full bg-[#F5F8F6] text-xs font-medium text-[#12211B] shrink-0"
             >
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[#183D30]">
-                <MapPin className="w-3.5 h-3.5 text-[#087C50]" />
-                {selectedLocation.area}, {selectedLocation.city} ({selectedLocation.pincode})
-              </span>
-              <span className="text-[#087C50] font-semibold">Change</span>
+              <MapPin className="w-3.5 h-3.5 text-[#087C50]" />
+              {selectedLocation.pincode}
             </button>
           </div>
         </div>
 
         {/* Mobile Drawer */}
         {mobileMenuOpen && (
-          <div className="xl:hidden border-t border-emerald-100 bg-white px-4 py-4 space-y-2">
+          <div className="lg:hidden border-t border-black/[0.06] bg-white px-4 py-4 space-y-1">
             <Link
               to="/products"
               onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2.5 rounded-xl text-sm font-semibold text-[#183D30] hover:bg-[#F0F8F3]"
+              className="block px-3 py-2.5 rounded-xl text-sm font-medium text-[#12211B] hover:bg-[#F5F8F6]"
             >
-              Browse All Products
+              Catalog
             </Link>
             <Link
               to="/track-order"
               onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2.5 rounded-xl text-sm font-semibold text-[#183D30] hover:bg-[#F0F8F3]"
+              className="block px-3 py-2.5 rounded-xl text-sm font-medium text-[#12211B] hover:bg-[#F5F8F6]"
             >
               Track Order
             </Link>
             <Link
               to={isAuthenticated ? '/account' : '/login'}
               onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2.5 rounded-xl text-sm font-semibold text-[#183D30] hover:bg-[#F0F8F3]"
+              className="block px-3 py-2.5 rounded-xl text-sm font-medium text-[#12211B] hover:bg-[#F5F8F6]"
             >
-              {isAuthenticated ? `My Account (${user.name})` : 'Login / Sign Up'}
+              {isAuthenticated ? `My Account (${user.name})` : 'Sign In / Register'}
             </Link>
-            <div className="pt-2 border-t border-emerald-100 grid grid-cols-2 gap-2">
+            <div className="pt-2 mt-2 border-t border-black/[0.06] grid grid-cols-2 gap-2">
               <Link
                 to="/admin"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#F0F8F3] text-xs font-bold text-[#087C50]"
+                className="text-center py-2.5 rounded-xl bg-[#F5F8F6] text-xs font-semibold text-[#12211B]"
               >
-                <Shield className="w-3.5 h-3.5" /> Admin Dashboard
+                Admin Console
               </Link>
               <Link
                 to="/delivery"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#F0F8F3] text-xs font-bold text-[#087C50]"
+                className="text-center py-2.5 rounded-xl bg-[#F5F8F6] text-xs font-semibold text-[#12211B]"
               >
-                <Truck className="w-3.5 h-3.5" /> Delivery Portal
+                Delivery Portal
               </Link>
             </div>
           </div>

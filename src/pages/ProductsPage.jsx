@@ -98,37 +98,34 @@ export function ProductsPage() {
   const activeCategoryObj = CATEGORIES.find((c) => c.id === selectedCategory);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       {/* Header */}
-      <div className="bg-white rounded-3xl border border-emerald-100 p-6 sm:p-8 shadow-2xs">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="space-y-6">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-[#087C50]">
-              MedIT Healthcare Catalog
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#183D30] mt-1">
-              {activeCategoryObj ? activeCategoryObj.name : 'All Healthcare Products'}
+            <h1 className="text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#12211B]">
+              {activeCategoryObj ? activeCategoryObj.name : 'Healthcare Catalog'}
             </h1>
-            <p className="text-sm text-[#4B6B5F] mt-1">
+            <p className="text-sm text-[#5B6E66] mt-1.5">
               {activeCategoryObj
                 ? activeCategoryObj.description
-                : 'Browse demonstration OTC medicines, Rx catalog items, diagnostics, and daily wellness essentials.'}
+                : 'OTC medicines, Rx items, diagnostics, and everyday wellness essentials.'}
             </p>
           </div>
 
-          <div className="relative w-full lg:w-80">
-            <Search className="w-4 h-4 text-[#4B6B5F] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <div className="relative w-full lg:w-72">
+            <Search className="w-4 h-4 text-[#5B6E66] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Filter products by name..."
-              className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-[#F0F8F3] border border-emerald-100 text-sm text-[#183D30] focus:outline-none focus:bg-white focus:border-[#087C50]"
+              placeholder="Filter products..."
+              className="w-full pl-10 pr-9 py-2.5 rounded-full bg-[#F5F8F6] border border-transparent text-sm text-[#12211B] focus:outline-none focus:bg-white focus:border-black/10"
             />
             {searchInput && (
               <button
                 onClick={() => setSearchInput('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#4B6B5F] hover:text-[#183D30] cursor-pointer"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#5B6E66] hover:text-[#12211B] cursor-pointer"
                 aria-label="Clear search"
               >
                 <X className="w-4 h-4" />
@@ -138,13 +135,13 @@ export function ProductsPage() {
         </div>
 
         {/* Category Pills */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 mt-6">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1">
           <button
             onClick={() => handleCategoryChange('all')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+            className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
               selectedCategory === 'all'
-                ? 'bg-[#087C50] text-white'
-                : 'bg-[#F0F8F3] text-[#183D30] hover:bg-[#E6F4EE]'
+                ? 'bg-[#12211B] text-white'
+                : 'bg-[#F5F8F6] text-[#12211B] hover:bg-[#EAEFEA]'
             }`}
           >
             All Categories
@@ -153,10 +150,10 @@ export function ProductsPage() {
             <button
               key={cat.id}
               onClick={() => handleCategoryChange(cat.id)}
-              className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+              className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 selectedCategory === cat.id
-                  ? 'bg-[#087C50] text-white'
-                  : 'bg-[#F0F8F3] text-[#183D30] hover:bg-[#E6F4EE]'
+                  ? 'bg-[#12211B] text-white'
+                  : 'bg-[#F5F8F6] text-[#12211B] hover:bg-[#EAEFEA]'
               }`}
             >
               {cat.name}
@@ -166,26 +163,26 @@ export function ProductsPage() {
       </div>
 
       {/* Filters & Sort Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white rounded-2xl border border-emerald-100 px-5 py-3.5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-y border-black/[0.06] py-3.5">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#4B6B5F]">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[#087C50]" />
-            Filters:
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5B6E66]">
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            Filter
           </span>
 
-          <div className="inline-flex rounded-xl bg-[#F0F8F3] p-1 border border-emerald-100">
+          <div className="inline-flex rounded-full bg-[#F5F8F6] p-1">
             {[
               { value: 'all', label: 'All' },
-              { value: 'otc', label: 'OTC Only' },
+              { value: 'otc', label: 'OTC' },
               { value: 'rx', label: 'Rx Required' },
             ].map((opt) => (
               <button
                 key={opt.value}
                 onClick={() => setRxFilter(opt.value)}
-                className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                className={`px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                   rxFilter === opt.value
-                    ? 'bg-white text-[#087C50] shadow-2xs'
-                    : 'text-[#4B6B5F] hover:text-[#183D30]'
+                    ? 'bg-white text-[#12211B] shadow-2xs'
+                    : 'text-[#5B6E66] hover:text-[#12211B]'
                 }`}
               >
                 {opt.label}
@@ -193,20 +190,20 @@ export function ProductsPage() {
             ))}
           </div>
 
-          <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#183D30] cursor-pointer select-none">
+          <label className="inline-flex items-center gap-2 text-xs font-medium text-[#12211B] cursor-pointer select-none">
             <input
               type="checkbox"
               checked={onlyInStock}
               onChange={(e) => setOnlyInStock(e.target.checked)}
-              className="rounded accent-[#087C50] w-4 h-4"
+              className="rounded accent-[#087C50] w-3.5 h-3.5"
             />
-            In Stock Only
+            In Stock
           </label>
         </div>
 
         <div className="flex items-center justify-between sm:justify-end gap-3">
-          <span className="text-xs font-medium text-[#4B6B5F]">
-            Showing <strong className="text-[#183D30]">{filteredProducts.length}</strong> items
+          <span className="text-xs text-[#5B6E66]">
+            {filteredProducts.length} items
           </span>
           <select
             value={sortBy}

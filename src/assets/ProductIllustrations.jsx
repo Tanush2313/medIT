@@ -1,30 +1,27 @@
 import React, { useState } from 'react';
 
-export function MedITLogo({ className = 'w-9 h-9', darkText = false }) {
+export function MedITLogo({ className = 'w-8 h-8', darkText = false }) {
   return (
     <div className="inline-flex items-center gap-2.5 select-none">
       <svg
-        viewBox="0 0 44 44"
+        viewBox="0 0 36 36"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         className={className}
       >
-        <rect width="44" height="44" rx="13" fill="#087C50" />
-        <rect x="3" y="3" width="38" height="38" rx="10" stroke="#A7E3C7" strokeOpacity="0.35" strokeWidth="1.5" />
+        <rect width="36" height="36" rx="10" fill="#087C50" />
         <path
-          d="M19.5 11.5C19.5 10.6716 20.1716 10 21 10H23C23.8284 10 24.5 10.6716 24.5 11.5V19.5H32.5C33.3284 19.5 34 20.1716 34 21V23C34 23.8284 33.3284 24.5 32.5 24.5H24.5V32.5C24.5 33.3284 23.8284 34 23 34H21C20.1716 34 19.5 33.3284 19.5 32.5V24.5H11.5C10.6716 24.5 10 23.8284 10 23V21C10 20.1716 10.6716 19.5 11.5 19.5H19.5V11.5Z"
+          d="M16.25 9.5C16.25 8.94772 16.6977 8.5 17.25 8.5H18.75C19.3023 8.5 19.75 8.94772 19.75 9.5V16.25H26.5C27.0523 16.25 27.5 16.6977 27.5 17.25V18.75C27.5 19.3023 27.0523 19.75 26.5 19.75H19.75V26.5C19.75 27.0523 19.3023 27.5 18.75 27.5H17.25C16.6977 27.5 16.25 27.0523 16.25 26.5V19.75H9.5C8.94772 19.75 8.5 19.3023 8.5 18.75V17.25C8.5 16.6977 8.94772 16.25 9.5 16.25H16.25V9.5Z"
           fill="white"
         />
-        <circle cx="33" cy="11" r="4.5" fill="#4ADE80" stroke="#087C50" strokeWidth="2" />
       </svg>
-      <div className="flex flex-col leading-none">
-        <span className={`text-xl font-bold tracking-tight ${darkText ? 'text-white' : 'text-[#183D30]'}`}>
-          Med<span className={darkText ? 'text-[#7CE8B5]' : 'text-[#087C50]'}>IT</span>
-        </span>
-        <span className={`text-[10px] font-medium tracking-wide ${darkText ? 'text-emerald-200/80' : 'text-[#4B6B5F]'}`}>
-          PHARMACY DELIVERY
-        </span>
-      </div>
+      <span
+        className={`text-[19px] font-bold tracking-[-0.03em] ${
+          darkText ? 'text-white' : 'text-[#12211B]'
+        }`}
+      >
+        Med<span className={darkText ? 'text-[#7CE8B5]' : 'text-[#087C50]'}>IT</span>
+      </span>
     </div>
   );
 }

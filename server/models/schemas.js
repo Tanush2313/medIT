@@ -94,6 +94,8 @@ const customerSchema = new mongoose.Schema(
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     phone: { type: String, required: true },
     passwordHash: { type: String, required: true },
+    emailVerified: { type: Boolean, default: false },
+    phoneVerified: { type: Boolean, default: false },
     city: { type: String, default: 'Bengaluru' },
     joinedAt: String,
     ordersCount: { type: Number, default: 0 },
@@ -114,9 +116,24 @@ const customerSchema = new mongoose.Schema(
   { timestamps: false }
 );
 
+const otpSchema = new mongoose.Schema(
+  {
+    key: { type: String, required: true, unique: true },
+    hash: { type: String, required: true },
+    expiresAt: { type: Number, required: true },
+    expiresAtDate: { type: Date, required: true, expires: 0 },
+    lastSentAt: { type: Number, required: true },
+    attempts: { type: Number, default: 0 },
+    requestTimestamps: { type: [Number], default: [] },
+  },
+  { timestamps: false }
+);
+
 export const ProductModel =
   mongoose.models.Product || mongoose.model('Product', productSchema);
 export const OrderModel =
   mongoose.models.Order || mongoose.model('Order', orderSchema);
 export const CustomerModel =
   mongoose.models.Customer || mongoose.model('Customer', customerSchema);
+export const OtpModel =
+  mongoose.models.Otp || mongoose.model('Otp', otpSchema);

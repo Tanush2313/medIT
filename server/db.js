@@ -9,7 +9,7 @@ import {
   INITIAL_DELIVERY_PARTNERS,
   INITIAL_CUSTOMERS,
 } from '../src/data/mockData.js';
-import { ProductModel, OrderModel, CustomerModel } from './models/schemas.js';
+import { ProductModel, OrderModel, CustomerModel, OtpModel } from './models/schemas.js';
 import { hashPassword, sanitizeCustomer } from './auth.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -30,6 +30,7 @@ function getSeedState() {
       email: c.email.toLowerCase(),
       passwordHash: defaultPasswordHash,
     })),
+    otps: {},
   };
 }
 
@@ -126,6 +127,28 @@ export async function findCustomerByEmail(email) {
   return (
     readDiskDb().customers.find((c) => c.email.toLowerCase() === normalized) || null
   );
+}
+
+export async function findCustomerByPhone(phone) {
+  const digits = String(phone || '').replace(/\D/g, '').slice(-10);
+  if (digits.length !== 10) return null;
+  if (useMongo) {
+    return CustomerModel.findOne({ phone: digits }).lean();
+  }
+  return (
+    readDiskDb().customers.find(
+      (c) => String(c.phone || '').replace(/\D/g, '').slice(-10) === digits
+    ) || null
+  );
+}
+
+export async function findCustomerByIdentifier(identifier, typeHint) {
+  const raw = String(identifier || '').trim();
+  if (!raw) return null;
+  if (typeHint === 'phone' || (!raw.includes('@') && /^\+?[\d\s-]{10,}$/.test(raw))) {
+    return findCustomerByPhone(raw);
+  }
+  return findCustomerByEmail(raw);
 }
 
 export async function findCustomerById(customerId) {
@@ -275,6 +298,41 @@ export async function updatePartnerStatusById(partnerId, status) {
   db.deliveryPartners[idx].status = status;
   writeDiskDb(db);
   return db.deliveryPartners[idx];
+}
+
+export async function getOtpRecord(key) {
+  if (useMongo) {
+    return OtpModel.findOne({ key }).lean();
+  }
+  const db = readDiskDb();
+  return db.otps?.[key] || null;
+}
+
+export async function upsertOtpRecord(key, record) {
+  if (useMongo) {
+    return OtpModel.findOneAndUpdate(
+      { key },
+      { ...record, key, expiresAtDate: new Date(record.expiresAt) },
+      { upsert: true, new: true }
+    ).lean();
+  }
+  const db = readDiskDb();
+  if (!db.otps) db.otps = {};
+  db.otps[key] = record;
+  writeDiskDb(db);
+  return record;
+}
+
+export async function deleteOtpRecord(key) {
+  if (useMongo) {
+    await OtpModel.deleteOne({ key });
+    return;
+  }
+  const db = readDiskDb();
+  if (db.otps && db.otps[key]) {
+    delete db.otps[key];
+    writeDiskDb(db);
+  }
 }
 
 export async function resetAllData() {

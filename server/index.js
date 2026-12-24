@@ -4,7 +4,7 @@ import http from 'node:http';
 import path from 'node:path';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import cors from 'cors';
 import multer from 'multer';
 import { Server as SocketIOServer } from 'socket.io';
@@ -24,6 +24,8 @@ import {
   updatePartnerStatusById,
   resetAllData,
   findCustomerByEmail,
+  findCustomerByPhone,
+  findCustomerByIdentifier,
   findCustomerById,
   createCustomer,
   updateCustomerById,
@@ -35,6 +37,13 @@ import {
   verifyJwt,
   sanitizeCustomer,
 } from './auth.js';
+import {
+  issueOtp,
+  verifyOtpCode,
+  normalizeTarget,
+  getOtpProviderStatus,
+  inspectEmailHealth,
+} from './otp.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const UPLOADS_DIR = path.join(__dirname, 'uploads', 'prescriptions');
@@ -46,9 +55,20 @@ const FREE_DELIVERY_THRESHOLD = 499;
 
 const app = express();
 const server = http.createServer(app);
-const io = new SocketIOServer(server, {
+let io = new SocketIOServer(server, {
   cors: { origin: '*', methods: ['GET', 'POST', 'PATCH', 'DELETE'] },
 });
+
+export function attachSocketIO(httpServer) {
+  if (!httpServer) return io;
+  io = new SocketIOServer(httpServer, {
+    cors: { origin: '*', methods: ['GET', 'POST', 'PATCH', 'DELETE'] },
+  });
+  io.on('connection', (socket) => {
+    socket.emit('connected', { dbMode: getDbMode() });
+  });
+  return io;
+}
 
 app.use(cors());
 app.use(express.json({ limit: '5mb' }));
@@ -72,13 +92,71 @@ function hasRazorpayKeys() {
 }
 
 // Health & Bootstrap
-app.get('/api/v1/health', (_req, res) => {
+app.get('/api/v1/health', async (_req, res) => {
+  const otpProviders = getOtpProviderStatus();
+  const email = await inspectEmailHealth();
   res.json({
     ok: true,
     service: 'MedIT Backend API',
     dbMode: getDbMode(),
     razorpayConfigured: hasRazorpayKeys(),
+    email,
+    otpProviders,
   });
+});
+
+// Send OTP (Email or Phone)
+app.post('/api/v1/auth/otp/send', async (req, res) => {
+  try {
+    const { target, targetType = 'email', purpose = 'login' } = req.body || {};
+    if (!['email', 'phone'].includes(targetType)) {
+      return res.status(400).json({ error: 'targetType must be "email" or "phone".' });
+    }
+    if (!['signup', 'login', 'reset', 'verify'].includes(purpose)) {
+      return res.status(400).json({ error: 'Invalid OTP purpose.' });
+    }
+
+    const normalized = normalizeTarget(target, targetType);
+    const existing =
+      targetType === 'phone'
+        ? await findCustomerByPhone(normalized)
+        : await findCustomerByEmail(normalized);
+
+    if (purpose === 'signup' && existing) {
+      return res.status(409).json({
+        error: `An account with this ${targetType} already exists. Please sign in instead.`,
+      });
+    }
+    if ((purpose === 'login' || purpose === 'reset') && !existing) {
+      return res.status(404).json({
+        error: `No registered account found for this ${targetType}. Please create an account first.`,
+      });
+    }
+
+    const result = await issueOtp({ target: normalized, targetType, purpose });
+    res.json({
+      ok: true,
+      ...result,
+      message: `6-digit verification code sent to ${normalized} via ${result.provider}. Valid for 5 minutes.`,
+    });
+  } catch (err) {
+    res.status(err.status || 400).json({ error: err.message || 'Could not send OTP.' });
+  }
+});
+
+// Verify OTP (returns short-lived verification token)
+app.post('/api/v1/auth/otp/verify', async (req, res) => {
+  const { target, targetType = 'email', purpose = 'signup', otp } = req.body || {};
+  const check = await verifyOtpCode({ target, targetType, purpose, otp });
+  if (!check.ok) {
+    return res.status(400).json({ error: check.error });
+  }
+  const verificationToken = signJwt({
+    verifiedTarget: check.normalized,
+    targetType,
+    purpose,
+  });
+  res.json({ ok: true, verificationToken, verifiedTarget: check.normalized });
 });
 
 // Authentication Middleware
@@ -97,20 +175,76 @@ async function requireCustomerAuth(req, res, next) {
   next();
 }
 
-// Customer Registration
+// Customer Registration (OTP-verified)
 app.post('/api/v1/auth/register', async (req, res) => {
-  const { name, email, phone, password, city } = req.body || {};
+  const {
+    name,
+    email,
+    phone,
+    password,
+    city,
+    verifyChannel = 'email',
+    otp,
+    verificationToken,
+  } = req.body || {};
+
   if (!name?.trim() || !email?.trim() || !phone?.trim() || !password) {
     return res.status(400).json({ error: 'Name, email, mobile number, and password are required.' });
   }
   if (String(password).length < 6) {
     return res.status(400).json({ error: 'Password must be at least 6 characters.' });
   }
-  const normalizedEmail = email.trim().toLowerCase();
-  const existing = await findCustomerByEmail(normalizedEmail);
-  if (existing) {
+
+  const normalizedEmail = normalizeTarget(email, 'email');
+  const normalizedPhone = normalizeTarget(phone, 'phone');
+
+  if (!/^\d{10}$/.test(normalizedPhone)) {
+    return res.status(400).json({ error: 'Enter a valid 10-digit mobile number.' });
+  }
+
+  const existingByEmail = await findCustomerByEmail(normalizedEmail);
+  if (existingByEmail) {
     return res.status(409).json({
       error: 'An account with this email already exists. Please sign in.',
+    });
+  }
+  const existingByPhone = await findCustomerByPhone(normalizedPhone);
+  if (existingByPhone) {
+    return res.status(409).json({
+      error: 'An account with this mobile number already exists. Please sign in.',
+    });
+  }
+
+  // Enforce OTP verification via verificationToken OR inline otp
+  const expectedTarget = verifyChannel === 'phone' ? normalizedPhone : normalizedEmail;
+  let verifiedChannelOk = false;
+
+  if (verificationToken) {
+    const decoded = verifyJwt(verificationToken);
+    if (
+      decoded &&
+      decoded.purpose === 'signup' &&
+      decoded.targetType === verifyChannel &&
+      decoded.verifiedTarget === expectedTarget
+    ) {
+      verifiedChannelOk = true;
+    }
+  } else if (otp) {
+    const check = await verifyOtpCode({
+      target: expectedTarget,
+      targetType: verifyChannel,
+      purpose: 'signup',
+      otp,
+    });
+    if (!check.ok) {
+      return res.status(400).json({ error: check.error });
+    }
+    verifiedChannelOk = true;
+  }
+
+  if (!verifiedChannelOk) {
+    return res.status(400).json({
+      error: `Please verify your ${verifyChannel === 'phone' ? 'mobile number' : 'email'} with the 6-digit OTP first.`,
     });
   }
 
@@ -118,8 +252,10 @@ app.post('/api/v1/auth/register', async (req, res) => {
     id: `CUST-${Date.now().toString().slice(-5)}`,
     name: name.trim(),
     email: normalizedEmail,
-    phone: phone.replace(/\D/g, '').slice(-10) || phone.trim(),
+    phone: normalizedPhone,
     passwordHash: hashPassword(password),
+    emailVerified: verifyChannel === 'email',
+    phoneVerified: verifyChannel === 'phone',
     city: city?.trim() || 'Bengaluru',
     joinedAt: new Date().toISOString(),
     ordersCount: 0,
@@ -133,25 +269,69 @@ app.post('/api/v1/auth/register', async (req, res) => {
   res.status(201).json({ token, user: safeUser });
 });
 
-// Customer Login
-app.post('/api/v1/auth/login', async (req, res) => {
-  const { email, password } = req.body || {};
-  if (!email?.trim() || !password) {
-    return res.status(400).json({ error: 'Email and password are required.' });
+// Passwordless OTP Login (Email or Phone)
+app.post('/api/v1/auth/login-otp', async (req, res) => {
+  const { target, targetType = 'email', otp } = req.body || {};
+  const check = await verifyOtpCode({ target, targetType, purpose: 'login', otp });
+  if (!check.ok) {
+    return res.status(400).json({ error: check.error });
   }
-  const customer = await findCustomerByEmail(email);
+
+  const customer =
+    targetType === 'phone'
+      ? await findCustomerByPhone(check.normalized)
+      : await findCustomerByEmail(check.normalized);
+
+  if (!customer) {
+    return res.status(404).json({
+      error: 'No account found for this credential. Please sign up first.',
+    });
+  }
+
+  // Mark channel as verified upon successful OTP login
+  const updates =
+    targetType === 'phone' ? { phoneVerified: true } : { emailVerified: true };
+  const updated = await updateCustomerById(customer.id, updates);
+
+  const safeUser = sanitizeCustomer(updated || customer);
+  const token = signJwt({ sub: safeUser.id, email: safeUser.email });
+  res.json({ token, user: safeUser });
+});
+
+// Customer Login (Email or Phone + Password)
+app.post('/api/v1/auth/login', async (req, res) => {
+  const { email, identifier, password } = req.body || {};
+  const loginId = (identifier || email || '').trim();
+  if (!loginId || !password) {
+    return res.status(400).json({ error: 'Email or phone number and password are required.' });
+  }
+  const customer = await findCustomerByIdentifier(loginId);
   if (!customer) {
     return res.status(401).json({
-      error: 'No account found with this email. Please create an account first.',
+      error: 'No account found with this email or mobile number. Please sign up first.',
     });
   }
   const isValid = verifyPassword(password, customer.passwordHash);
   if (!isValid) {
-    return res.status(401).json({ error: 'Incorrect email or password.' });
+    return res.status(401).json({ error: 'Incorrect credentials. Try signing in with OTP or resetting password.' });
   }
   const safeUser = sanitizeCustomer(customer);
   const token = signJwt({ sub: safeUser.id, email: safeUser.email });
   res.json({ token, user: safeUser });
+});
+
+// Verify secondary contact (email or phone) for logged-in customer
+app.post('/api/v1/auth/verify-contact', requireCustomerAuth, async (req, res) => {
+  const { targetType = 'phone', otp } = req.body || {};
+  const target = targetType === 'phone' ? req.customer.phone : req.customer.email;
+  const check = await verifyOtpCode({ target, targetType, purpose: 'verify', otp });
+  if (!check.ok) {
+    return res.status(400).json({ error: check.error });
+  }
+  const updates =
+    targetType === 'phone' ? { phoneVerified: true } : { emailVerified: true };
+  const updated = await updateCustomerById(req.customer.id, updates);
+  res.json({ ok: true, user: sanitizeCustomer(updated) });
 });
 
 // Current Authenticated Customer
@@ -164,7 +344,13 @@ app.patch('/api/v1/auth/profile', requireCustomerAuth, async (req, res) => {
   const { name, phone, city } = req.body || {};
   const updates = {};
   if (name?.trim()) updates.name = name.trim();
-  if (phone?.trim()) updates.phone = phone.replace(/\D/g, '').slice(-10) || phone.trim();
+  if (phone?.trim()) {
+    const digits = phone.replace(/\D/g, '').slice(-10);
+    if (digits && digits !== req.customer.phone) {
+      updates.phone = digits;
+      updates.phoneVerified = false;
+    }
+  }
   if (city?.trim()) updates.city = city.trim();
 
   const updated = await updateCustomerById(req.customer.id, updates);
@@ -178,18 +364,35 @@ app.put('/api/v1/auth/addresses', requireCustomerAuth, async (req, res) => {
   res.json({ user: sanitizeCustomer(updated) });
 });
 
-// Reset Password for Registered Email
+// Reset Password (OTP-verified)
 app.post('/api/v1/auth/reset-password', async (req, res) => {
-  const { email, newPassword } = req.body || {};
-  if (!email?.trim() || !newPassword || String(newPassword).length < 6) {
+  const { target, email, targetType = 'email', otp, newPassword } = req.body || {};
+  const loginTarget = target || email;
+  if (!loginTarget?.trim() || !newPassword || String(newPassword).length < 6) {
     return res.status(400).json({
-      error: 'Registered email and a new password (min 6 characters) are required.',
+      error: 'Registered email/phone, OTP, and a new password (min 6 characters) are required.',
     });
   }
-  const customer = await findCustomerByEmail(email);
-  if (!customer) {
-    return res.status(404).json({ error: 'No registered account found for this email.' });
+
+  const check = await verifyOtpCode({
+    target: loginTarget,
+    targetType,
+    purpose: 'reset',
+    otp,
+  });
+  if (!check.ok) {
+    return res.status(400).json({ error: check.error });
   }
+
+  const customer =
+    targetType === 'phone'
+      ? await findCustomerByPhone(check.normalized)
+      : await findCustomerByEmail(check.normalized);
+
+  if (!customer) {
+    return res.status(404).json({ error: 'No registered account found for this credential.' });
+  }
+
   await updateCustomerById(customer.id, {
     passwordHash: hashPassword(newPassword),
   });
@@ -540,12 +743,27 @@ app.post('/api/v1/admin/reset', async (_req, res) => {
   res.json(seed);
 });
 
+// Global Express error handler so API errors always return JSON
+app.use((err, _req, res, _next) => {
+  console.error('[MedIT API Error]', err);
+  res.status(err?.status || 500).json({
+    error: err?.message || 'Internal server error.',
+  });
+});
+
 io.on('connection', (socket) => {
   socket.emit('connected', { dbMode: getDbMode() });
 });
 
-initDatabase().then(() => {
-  server.listen(PORT, () => {
-    console.log(`MedIT Backend API + Socket.IO listening on http://localhost:${PORT}`);
+export { app, initDatabase };
+
+const isMain =
+  process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+
+if (isMain) {
+  initDatabase().then(() => {
+    server.listen(PORT, () => {
+      console.log(`MedIT Backend API + Socket.IO listening on http://localhost:${PORT}`);
+    });
   });
-});
+}

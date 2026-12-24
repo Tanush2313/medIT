@@ -27,6 +27,8 @@ export function AccountPage() {
     isAuthenticated,
     logoutCustomer,
     updateProfile,
+    sendOtp,
+    verifySecondaryContact,
     addAddress,
     setDefaultAddress,
     deleteAddress,
@@ -51,6 +53,8 @@ export function AccountPage() {
     phone: user?.phone || '',
     city: user?.city || 'Bengaluru',
   });
+  const [verifyingChannel, setVerifyingChannel] = useState(null); // 'email' | 'phone' | null
+  const [verifyOtpInput, setVerifyOtpInput] = useState('');
 
   if (!isAuthenticated) {
     return (
@@ -107,6 +111,47 @@ export function AccountPage() {
               <p className="text-sm text-[#4B6B5F]">
                 {user.email} • +91 {user.phone} {user.city ? `• ${user.city}` : ''}
               </p>
+              <div className="flex flex-wrap items-center gap-2 mt-2">
+                {user.emailVerified ? (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-[#087C50]">
+                    <CheckCircle2 className="w-3 h-3" /> Email Verified
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await sendOtp({ target: user.email, targetType: 'email', purpose: 'verify' });
+                      if (res.ok) {
+                        setVerifyingChannel('email');
+                        showToast('Email verification OTP sent', 'info');
+                      } else showToast(res.error, 'error');
+                    }}
+                    className="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800 hover:bg-amber-100 cursor-pointer"
+                  >
+                    Verify Email via OTP
+                  </button>
+                )}
+
+                {user.phoneVerified ? (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-[#087C50]">
+                    <CheckCircle2 className="w-3 h-3" /> Mobile Verified
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await sendOtp({ target: user.phone, targetType: 'phone', purpose: 'verify' });
+                      if (res.ok) {
+                        setVerifyingChannel('phone');
+                        showToast('Mobile verification OTP sent', 'info');
+                      } else showToast(res.error, 'error');
+                    }}
+                    className="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800 hover:bg-amber-100 cursor-pointer"
+                  >
+                    Verify Mobile via OTP
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
@@ -132,6 +177,54 @@ export function AccountPage() {
             </button>
           </div>
         </div>
+
+        {verifyingChannel && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              try {
+                await verifySecondaryContact({
+                  targetType: verifyingChannel,
+                  otp: verifyOtpInput.trim(),
+                });
+                showToast(`${verifyingChannel === 'phone' ? 'Mobile number' : 'Email'} verified!`, 'success');
+                setVerifyingChannel(null);
+                setVerifyOtpInput('');
+              } catch (err) {
+                showToast(err.message || 'Invalid OTP', 'error');
+              }
+            }}
+            className="pt-4 border-t border-emerald-100 flex flex-wrap items-center gap-3"
+          >
+            <span className="text-xs font-bold text-[#183D30]">
+              Enter 6-digit {verifyingChannel} OTP:
+            </span>
+            <input
+              type="text"
+              maxLength={6}
+              value={verifyOtpInput}
+              onChange={(e) => setVerifyOtpInput(e.target.value.replace(/\D/g, ''))}
+              placeholder="••••••"
+              className="px-3 py-1.5 rounded-xl border border-emerald-200 text-xs font-bold tracking-widest w-28"
+            />
+            <button
+              type="submit"
+              className="px-4 py-1.5 rounded-xl bg-[#087C50] text-white text-xs font-bold cursor-pointer"
+            >
+              Verify
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setVerifyingChannel(null);
+                setVerifyOtpInput('');
+              }}
+              className="text-xs text-[#4B6B5F] font-semibold cursor-pointer"
+            >
+              Cancel
+            </button>
+          </form>
+        )}
 
         {editingProfile && (
           <form

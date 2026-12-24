@@ -5,7 +5,7 @@ import { Footer } from '../components/Footer';
 
 export function CustomerLayout() {
   return (
-    <div className="min-h-screen flex flex-col bg-[#F0F8F3] text-[#183D30]">
+    <div className="min-h-screen flex flex-col bg-white text-[#12211B]">
       <Navbar />
       <main className="flex-1">
         <Outlet />

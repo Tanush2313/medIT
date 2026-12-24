@@ -59,17 +59,32 @@ export function setAuthToken(token) {
 
 async function request(path, options = {}) {
   const token = getAuthToken();
-  const resp = await fetch(`${API_BASE}${path}`, {
-    headers: {
-      ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(options.headers || {}),
-    },
-    ...options,
-  });
+  let resp;
+  try {
+    resp = await fetch(`${API_BASE}${path}`, {
+      headers: {
+        ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(options.headers || {}),
+      },
+      ...options,
+    });
+  } catch {
+    throw new Error('Cannot reach MedIT backend server. Start the app with "npm run dev".');
+  }
 
-  const data = await resp.json().catch(() => ({}));
+  const text = await resp.text();
+  let data = {};
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch {
+    data = {};
+  }
+
   if (!resp.ok) {
+    if (!data.error && resp.status >= 500) {
+      throw new Error('MedIT backend API is unreachable. Please restart with "npm run dev".');
+    }
     throw new Error(data.error || `Request failed (${resp.status})`);
   }
   return data;
@@ -122,11 +137,19 @@ export const api = {
     request(`/partners/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
   resetAdminData: () => request('/admin/reset', { method: 'POST' }),
 
-  // Customer Auth
+  // Customer Auth & OTP
+  sendOtp: (payload) =>
+    request('/auth/otp/send', { method: 'POST', body: JSON.stringify(payload) }),
+  verifyOtp: (payload) =>
+    request('/auth/otp/verify', { method: 'POST', body: JSON.stringify(payload) }),
   registerCustomer: (payload) =>
     request('/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
   loginCustomer: (payload) =>
     request('/auth/login', { method: 'POST', body: JSON.stringify(payload) }),
+  loginWithOtp: (payload) =>
+    request('/auth/login-otp', { method: 'POST', body: JSON.stringify(payload) }),
+  verifyContact: (payload) =>
+    request('/auth/verify-contact', { method: 'POST', body: JSON.stringify(payload) }),
   getMe: () => request('/auth/me'),
   updateProfile: (updates) =>
     request('/auth/profile', { method: 'PATCH', body: JSON.stringify(updates) }),

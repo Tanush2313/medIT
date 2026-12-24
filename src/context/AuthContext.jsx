@@ -53,23 +53,61 @@ export function AuthProvider({ children }) {
     writeStorage(STORAGE_KEYS.PARTNER_AUTH, deliveryPartner);
   }, [deliveryPartner]);
 
-  const loginCustomer = async ({ email, password }) => {
+  const loginCustomer = async ({ email, identifier, password }) => {
     try {
-      const res = await api.loginCustomer({ email, password });
+      const res = await api.loginCustomer({ identifier: identifier || email, password });
       setAuthToken(res.token);
       setUser(res.user);
       return { ok: true, user: res.user };
     } catch (err) {
       return {
         ok: false,
-        error: err.message || 'Invalid email or password.',
+        error: err.message || 'Invalid credentials.',
       };
     }
   };
 
-  const signupCustomer = async ({ name, email, phone, password, city = 'Bengaluru' }) => {
+  const sendOtp = async ({ target, targetType, purpose }) => {
     try {
-      const res = await api.registerCustomer({ name, email, phone, password, city });
+      const res = await api.sendOtp({ target, targetType, purpose });
+      return { ok: true, ...res };
+    } catch (err) {
+      return { ok: false, error: err.message || 'Could not send OTP.' };
+    }
+  };
+
+  const loginWithOtp = async ({ target, targetType, otp }) => {
+    try {
+      const res = await api.loginWithOtp({ target, targetType, otp });
+      setAuthToken(res.token);
+      setUser(res.user);
+      return { ok: true, user: res.user };
+    } catch (err) {
+      return { ok: false, error: err.message || 'OTP verification failed.' };
+    }
+  };
+
+  const signupCustomer = async ({
+    name,
+    email,
+    phone,
+    password,
+    city = 'Bengaluru',
+    verifyChannel = 'email',
+    otp,
+    verificationToken,
+  }) => {
+    try {
+      const res = await api.registerCustomer({
+        name,
+        email,
+        phone,
+        password,
+        city,
+        verifyChannel,
+        otp,
+        verificationToken,
+      });
       setAuthToken(res.token);
       setUser(res.user);
       return { ok: true, user: res.user };
@@ -79,6 +117,12 @@ export function AuthProvider({ children }) {
         error: err.message || 'Could not create account.',
       };
     }
+  };
+
+  const verifySecondaryContact = async ({ targetType, otp }) => {
+    const res = await api.verifyContact({ targetType, otp });
+    if (res?.user) setUser(res.user);
+    return res;
   };
 
   const logoutCustomer = () => {
@@ -159,7 +203,10 @@ export function AuthProvider({ children }) {
         authLoading,
         isAuthenticated: Boolean(user),
         loginCustomer,
+        loginWithOtp,
+        sendOtp,
         signupCustomer,
+        verifySecondaryContact,
         logoutCustomer,
         updateProfile,
         addAddress,
