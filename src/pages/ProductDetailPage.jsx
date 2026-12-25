@@ -17,6 +17,7 @@ import { useToast } from '../context/ToastContext';
 import { ProductMedia } from '../assets/ProductIllustrations';
 import { PrescriptionBadge } from '../components/PrescriptionBadge';
 import { ProductCard } from '../components/ProductCard';
+import { Tilt3D } from '../components/Tilt3D';
 import { EmptyState } from '../components/EmptyState';
 import { formatINR } from '../utils/formatters';
 import { CATEGORIES } from '../data/mockData';
@@ -85,19 +86,26 @@ export function ProductDetailPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           {/* Image Column */}
           <div className="lg:col-span-5">
-            <div className="relative rounded-3xl bg-[#F5FAF7] border border-emerald-100 overflow-hidden aspect-[5/4] flex items-center justify-center">
-              <ProductMedia
-                image={product.image}
-                visualType={product.visualType}
-                alt={product.name}
-                className="w-full h-full object-cover"
-              />
-              {discountPct > 0 && (
-                <span className="absolute top-4 left-4 px-3 py-1 rounded-xl bg-[#087C50] text-white text-xs font-bold">
-                  Save {discountPct}%
-                </span>
-              )}
-            </div>
+            <Tilt3D
+              maxTilt={4.5}
+              scale={1.01}
+              glareColor="rgba(255, 255, 255, 0.4)"
+              className="rounded-3xl"
+            >
+              <div className="ag-preserve-3d relative rounded-3xl bg-[#F5FAF7] border border-emerald-100 overflow-hidden aspect-[5/4] flex items-center justify-center shadow-[0_16px_40px_-20px_rgba(18,33,27,0.16)]">
+                <ProductMedia
+                  image={product.image}
+                  visualType={product.visualType}
+                  alt={product.name}
+                  className="w-full h-full object-cover"
+                />
+                {discountPct > 0 && (
+                  <span className="ag-depth-sm absolute top-4 left-4 px-3 py-1 rounded-xl bg-[#087C50] text-white text-xs font-bold shadow-sm">
+                    Save {discountPct}%
+                  </span>
+                )}
+              </div>
+            </Tilt3D>
           </div>
 
           {/* Details Column */}

@@ -5,6 +5,7 @@ import { ProductMedia } from '../assets/ProductIllustrations';
 import { formatINR } from '../utils/formatters';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
+import { Tilt3D } from './Tilt3D';
 
 export function ProductCard({ product }) {
   const { items, addToCart, updateQuantity } = useCart();
@@ -21,9 +22,15 @@ export function ProductCard({ product }) {
   };
 
   return (
-    <div className="group bg-white rounded-3xl border border-black/[0.06] hover:border-black/[0.12] hover:-translate-y-0.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:shadow-[0_16px_36px_-16px_rgba(18,33,27,0.14)] transition-all duration-300 flex flex-col overflow-hidden p-3">
-      <Link to={`/products/${product.id}`} className="relative block">
-        <div className="relative rounded-2xl overflow-hidden aspect-[4/3] bg-[#F5F8F6]">
+    <Tilt3D
+      maxTilt={3.5}
+      scale={1.008}
+      glareColor="rgba(255, 255, 255, 0.5)"
+      className="rounded-3xl h-full"
+    >
+      <div className="ag-preserve-3d group h-full bg-white rounded-3xl border border-black/[0.06] hover:border-black/[0.12] shadow-[0_2px_8px_-4px_rgba(18,33,27,0.06)] hover:shadow-[0_20px_42px_-18px_rgba(18,33,27,0.16)] transition-all duration-300 flex flex-col overflow-hidden p-3">
+        <Link to={`/products/${product.id}`} className="ag-depth-sm relative block">
+          <div className="relative rounded-2xl overflow-hidden aspect-[4/3] bg-[#F5F8F6] shadow-[0_6px_16px_-12px_rgba(18,33,27,0.18)]">
           <ProductMedia
             image={product.image}
             visualType={product.visualType}
@@ -98,5 +105,6 @@ export function ProductCard({ product }) {
         </div>
       </div>
     </div>
+    </Tilt3D>
   );
 }
